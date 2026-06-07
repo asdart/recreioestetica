@@ -125,9 +125,9 @@ export function HeroSearch() {
   }, []);
 
   return (
-    <div ref={containerRef} className="hero-fade relative z-20 w-full max-w-[640px] opacity-100">
+    <div ref={containerRef} className="hero-fade relative z-20 w-full max-w-[600px] opacity-100">
       {/* Input pill */}
-      <div className="flex items-center justify-between w-full rounded-full border border-[rgba(253,252,251,0.16)] bg-[rgba(253,252,251,0.24)] backdrop-blur-[10px] pl-8 pr-[7px] py-[7px] transition-all duration-300 ease-out focus-within:bg-[rgba(253,252,251,0.32)] focus-within:border-[rgba(253,252,251,0.30)]">
+      <div className="flex w-full items-center justify-between rounded-full border border-[rgba(253,252,251,0.16)] bg-[rgba(253,252,251,0.16)] py-[7px] pl-[33px] pr-[7px] backdrop-blur-[10px] transition-all duration-300 ease-out focus-within:border-[rgba(253,252,251,0.24)] focus-within:bg-[rgba(253,252,251,0.24)]">
         <input
           ref={inputRef}
           type="text"
@@ -138,7 +138,7 @@ export function HeroSearch() {
             if (suggestions.length > 0) setOpen(true);
           }}
           placeholder="O que você procura?"
-          className="flex-1 bg-transparent font-sans text-base leading-6 text-[#fdfcfb] placeholder:text-[rgba(253,252,251,0.70)] outline-none"
+          className="flex-1 bg-transparent font-sans text-base leading-6 text-[#fdfcfb] placeholder:text-[#e4dfd8] outline-none"
           autoComplete="off"
           spellCheck={false}
         />

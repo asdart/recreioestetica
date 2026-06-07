@@ -1,11 +1,15 @@
 "use client";
 
 import Link from "next/link";
-import { useState } from "react";
-import { usePathname } from "next/navigation";
+import Image from "next/image";
+import { useState, useEffect, useRef, useCallback } from "react";
+import { usePathname, useRouter } from "next/navigation";
 import {
   Menu,
   ChevronDown,
+  ChevronRight,
+  ArrowUpRight,
+  X,
 } from "lucide-react";
 
 function IconMinhaConta({ className }: { className?: string }) {
@@ -60,13 +64,13 @@ import {
   DropdownMenuContent,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
-import { Sheet, SheetContent, SheetTrigger, SheetTitle } from "@/components/ui/sheet";
 import { Badge } from "@/components/ui/badge";
 import { useAuth } from "@/features/auth/use-auth";
 import { useCartStore } from "@/features/cart/cart-store";
 import { CartSidepanel } from "@/components/cart/cart-sidepanel";
 import { ProductsMenu } from "./products-menu";
 import { useHeaderTheme } from "@/hooks/use-header-theme";
+import { mockProducts } from "@/mocks";
 
 const staticNavItems = [
   { label: "Eventos", href: "/eventos" },
@@ -76,18 +80,20 @@ const staticNavItems = [
 
 const themeStyles = {
   light: {
-    header: "bg-transparent border-[rgba(253,252,251,0.12)]",
+    header: "bg-[rgba(253,252,251,0.08)] border-[rgba(253,252,251,0.12)]",
     text: "text-[#fdfcfb]",
-    textHover: "hover:text-[#fdfcfb]/80",
+    navText: "text-[rgba(253,252,251,0.7)]",
+    navHover: "hover:text-[#fdfcfb] hover:bg-[rgba(253,252,251,0.08)]",
     chevronBg: "bg-[rgba(253,252,251,0.12)]",
     actionBg: "bg-[rgba(253,252,251,0.08)] hover:bg-[rgba(253,252,251,0.16)]",
     badgeBg: "bg-[#fdfcfb] text-[#2b2927]",
     mobileBtn: "text-[#fdfcfb]/70 hover:text-[#fdfcfb] hover:bg-[rgba(253,252,251,0.12)]",
   },
   dark: {
-    header: "bg-[#faf9f7] border-[#e4dfd8]",
+    header: "bg-[rgba(43,41,39,0.08)] border-[rgba(43,41,39,0.08)]",
     text: "text-[#2b2927]",
-    textHover: "hover:text-[#2b2927]/70",
+    navText: "text-[#6a6662]",
+    navHover: "hover:text-[#2b2927] hover:bg-[rgba(43,41,39,0.06)]",
     chevronBg: "bg-[rgba(43,41,39,0.08)]",
     actionBg: "bg-[rgba(43,41,39,0.08)] hover:bg-[rgba(43,41,39,0.14)]",
     badgeBg: "bg-[#2b2927] text-[#fdfcfb]",
@@ -101,156 +107,374 @@ export function Header() {
   const openCart = useCartStore((s) => s.openCart);
   const [megaMenuOpen, setMegaMenuOpen] = useState(false);
   const pathname = usePathname();
-  const initialHeaderTheme = pathname === "/" ? "light" : "dark";
+  const router = useRouter();
+  const isHome = pathname === "/";
+  const initialHeaderTheme = isHome ? "light" : "dark";
   const headerTheme = useHeaderTheme(initialHeaderTheme);
 
   const t = themeStyles[headerTheme];
 
+  // Mobile expandable overlays (search + nav menu)
+  const [searchOpen, setSearchOpen] = useState(false);
+  const [menuOpen, setMenuOpen] = useState(false);
+  const [mobileQuery, setMobileQuery] = useState("");
+  const mobileInputRef = useRef<HTMLInputElement>(null);
+  const overlaysOpen = searchOpen || menuOpen;
+
+  const mobileResults = (
+    mobileQuery.trim()
+      ? mockProducts.filter((p) =>
+          p.name.toLowerCase().includes(mobileQuery.toLowerCase().trim())
+        )
+      : mockProducts.filter((p) => p.featured)
+  ).slice(0, 8);
+
+  const openSearch = useCallback(() => {
+    setSearchOpen(true);
+    setMenuOpen(false);
+  }, []);
+
+  const openMenu = useCallback(() => {
+    setMenuOpen(true);
+    setSearchOpen(false);
+  }, []);
+
+  const closeOverlays = useCallback(() => {
+    setSearchOpen(false);
+    setMenuOpen(false);
+    setMobileQuery("");
+    mobileInputRef.current?.blur();
+  }, []);
+
+  const submitSearch = useCallback(() => {
+    const q = mobileQuery.trim();
+    router.push(q ? `/loja?q=${encodeURIComponent(q)}` : "/loja");
+    closeOverlays();
+  }, [mobileQuery, router, closeOverlays]);
+
+  useEffect(() => {
+    if (overlaysOpen) {
+      document.body.style.overflow = "hidden";
+    } else {
+      document.body.style.overflow = "";
+    }
+    return () => {
+      document.body.style.overflow = "";
+    };
+  }, [overlaysOpen]);
+
+  useEffect(() => {
+    if (!overlaysOpen) return;
+    const handler = (e: KeyboardEvent) => {
+      if (e.key === "Escape") closeOverlays();
+    };
+    document.addEventListener("keydown", handler);
+    return () => document.removeEventListener("keydown", handler);
+  }, [overlaysOpen, closeOverlays]);
+
+  const mobileMenuItems = [
+    { label: "Produtos", type: "menu" as const },
+    { label: "Categorias", type: "menu" as const },
+    { label: "Eventos", href: "/eventos" },
+    { label: "Sobre", href: "/sobre" },
+    { label: "Contato", href: "/contato" },
+  ];
+
   return (
-    <header
-      className={`fixed top-0 left-0 right-0 z-50 border-b backdrop-blur-sm transition-all duration-500 ease-out ${t.header}`}
-    >
+    <header className="fixed top-0 left-0 right-0 z-50 px-3 py-2">
+      {/* Mobile overlay backdrop */}
       <div
-        className="mx-auto flex max-w-[1360px] items-center justify-between pl-8 pr-4 py-5"
+        onClick={closeOverlays}
+        className={`fixed inset-0 bg-[rgba(43,41,39,0.9)] transition-opacity duration-[600ms] ease-out lg:hidden ${
+          overlaysOpen ? "opacity-100" : "pointer-events-none opacity-0"
+        }`}
+      />
+      <div
+        className={`relative z-10 mx-auto flex max-w-[1440px] flex-col gap-4 overflow-hidden border px-4 py-4 backdrop-blur-[30px] transition-all duration-500 ease-out lg:flex-row lg:items-center lg:justify-between lg:gap-0 lg:overflow-visible lg:pl-8 lg:pr-4 ${t.header} ${
+          isHome || overlaysOpen ? "rounded-[32px] lg:rounded-full" : "rounded-full"
+        }`}
       >
-        {/* Mobile menu */}
-        <Sheet>
-          <SheetTrigger
-            className={`inline-flex items-center justify-center rounded-full h-8 w-8 transition-colors lg:hidden ${t.mobileBtn}`}
-          >
-            <Menu className="h-5 w-5" />
-          </SheetTrigger>
-          <SheetContent side="left" className="w-80 p-6">
-            <SheetTitle className="font-heading text-xl mb-6">Menu</SheetTitle>
-            <nav className="flex flex-col gap-1">
-              <button
-                onClick={() => setMegaMenuOpen(true)}
-                className="rounded-md px-3 py-2.5 text-left text-sm font-medium text-foreground/80 transition-colors hover:bg-secondary hover:text-foreground"
-              >
-                Produtos
-              </button>
-              {staticNavItems.map((item) => (
-                <Link
-                  key={item.href}
-                  href={item.href}
-                  className="rounded-md px-3 py-2.5 text-sm font-medium text-foreground/80 transition-colors hover:bg-secondary hover:text-foreground"
-                >
-                  {item.label}
-                </Link>
-              ))}
-            </nav>
-          </SheetContent>
-        </Sheet>
-
-        {/* Logo */}
-        <Link href="/" className="flex-shrink-0 w-[128px]">
-          <span
-            className={`font-heading text-2xl leading-8 tracking-[-0.6px] whitespace-nowrap transition-colors duration-500 ${t.text}`}
-          >
-            recreio.estética
-          </span>
-        </Link>
-
-        {/* Desktop Navigation */}
-        <nav className="hidden lg:flex lg:items-center lg:justify-center lg:gap-6 flex-1">
-          {/* Produtos — opens fullscreen menu */}
-          <button
-            onClick={() => setMegaMenuOpen(true)}
-            className={`flex items-center gap-1.5 text-sm font-medium leading-5 tracking-[-0.2px] transition-colors duration-500 ${t.text} ${t.textHover}`}
-          >
-            Produtos
+        {/* Nav bar row */}
+        <div className="flex items-center justify-between lg:contents">
+          {/* Logo */}
+          <Link href="/" className="flex-shrink-0 lg:w-[128px]">
             <span
-              className={`flex items-center rounded-full p-[2px] transition-colors duration-500 ${t.chevronBg}`}
+              className={`font-heading text-2xl leading-8 tracking-[-0.6px] whitespace-nowrap transition-colors duration-500 ${t.text}`}
             >
-              <ChevronDown className="h-3 w-3" />
+              recreio.estética
             </span>
-          </button>
+          </Link>
 
-          {/* Static links */}
-          {staticNavItems.map((item) => (
-            <Link
-              key={item.href}
-              href={item.href}
-              className={`text-sm font-medium leading-5 tracking-[-0.2px] transition-colors duration-500 ${t.text} ${t.textHover}`}
+          {/* Desktop Navigation */}
+          <nav className="hidden lg:flex lg:items-center lg:justify-center lg:gap-6 flex-1">
+            {/* Produtos — opens fullscreen menu */}
+            <button
+              onClick={() => setMegaMenuOpen(true)}
+              className={`flex items-center gap-1.5 rounded-full px-3 py-2 text-sm font-medium leading-5 tracking-[-0.2px] transition-colors duration-300 ${t.navText} ${t.navHover}`}
             >
-              {item.label}
-            </Link>
-          ))}
-        </nav>
+              Produtos
+              <span
+                className={`flex items-center rounded-full p-[2px] transition-colors duration-500 ${t.chevronBg}`}
+              >
+                <ChevronDown className="h-3 w-3" />
+              </span>
+            </button>
 
-        {/* Right actions */}
-        <div className="flex items-center gap-2 w-[128px] justify-end">
-          {/* User pill — link to login when logged out, dropdown when logged in */}
-          {access.isLoggedIn ? (
-            <DropdownMenu>
-              <DropdownMenuTrigger
-                className={`inline-flex items-center gap-2 rounded-full pl-2 pr-3 py-[6px] text-sm font-medium leading-5 tracking-[-0.2px] transition-all duration-500 ${t.text} ${t.actionBg}`}
+            {/* Categorias — opens fullscreen menu */}
+            <button
+              onClick={() => setMegaMenuOpen(true)}
+              className={`flex items-center gap-1.5 rounded-full px-3 py-2 text-sm font-medium leading-5 tracking-[-0.2px] transition-colors duration-300 ${t.navText} ${t.navHover}`}
+            >
+              Categorias
+              <span
+                className={`flex items-center rounded-full p-[2px] transition-colors duration-500 ${t.chevronBg}`}
               >
-                <IconEntrar className="h-5 w-5 shrink-0" />
-                <span className="whitespace-nowrap">Olá, {customer?.firstName ?? "Conta"}</span>
-              </DropdownMenuTrigger>
-              <DropdownMenuContent
-                align="end"
-                sideOffset={8}
-                className="w-max min-w-[200px] rounded-[32px] border border-[rgba(255,255,255,0.16)] bg-[rgba(253,252,251,0.16)] p-0 px-2 pt-4 pb-2 backdrop-blur-[10px] shadow-none"
+                <ChevronDown className="h-3 w-3" />
+              </span>
+            </button>
+
+            {/* Static links */}
+            {staticNavItems.map((item) => (
+              <Link
+                key={item.href}
+                href={item.href}
+                className={`rounded-full px-3 py-2 text-sm font-medium leading-5 tracking-[-0.2px] transition-colors duration-300 ${t.navText} ${t.navHover}`}
               >
-                {/* User info */}
-                <div className="px-2">
-                  <div className="flex flex-col border-b border-[rgba(253,252,251,0.08)] pb-5 pt-2">
-                    <span className="font-sans text-sm font-semibold leading-5 text-[#fdfcfb]">
-                      {customer?.firstName} {customer?.lastName}
-                    </span>
-                    <span className="font-sans text-sm font-normal leading-5 text-[#fdfcfb]">
-                      {customer?.email}
+                {item.label}
+              </Link>
+            ))}
+          </nav>
+
+          {/* Right actions */}
+          <div className="flex items-center gap-2 lg:w-[128px] lg:justify-end">
+            {/* User pill — desktop only */}
+            <div className="hidden lg:block">
+              {access.isLoggedIn ? (
+                <DropdownMenu>
+                  <DropdownMenuTrigger
+                    className={`inline-flex items-center gap-2 rounded-full pl-2 pr-3 py-[6px] text-sm font-medium leading-5 tracking-[-0.2px] transition-all duration-500 ${t.text} ${t.actionBg}`}
+                  >
+                    <IconEntrar className="h-5 w-5 shrink-0" />
+                    <span className="whitespace-nowrap">Olá, {customer?.firstName ?? "Conta"}</span>
+                  </DropdownMenuTrigger>
+                  <DropdownMenuContent
+                    align="end"
+                    sideOffset={8}
+                    className="w-max min-w-[200px] rounded-[32px] border border-[rgba(255,255,255,0.16)] bg-[rgba(253,252,251,0.16)] p-0 px-2 pt-4 pb-2 backdrop-blur-[10px] shadow-none"
+                  >
+                    {/* User info */}
+                    <div className="px-2">
+                      <div className="flex flex-col border-b border-[rgba(253,252,251,0.08)] pb-5 pt-2">
+                        <span className="font-sans text-sm font-semibold leading-5 text-[#fdfcfb]">
+                          {customer?.firstName} {customer?.lastName}
+                        </span>
+                        <span className="font-sans text-sm font-normal leading-5 text-[#fdfcfb]">
+                          {customer?.email}
+                        </span>
+                      </div>
+                    </div>
+
+                    {/* Menu items + Logout */}
+                    <div className="flex flex-col pt-2 pb-0">
+                      <Link
+                        href="/minha-conta"
+                        className="flex items-center justify-between gap-2 rounded-[24px] px-3 py-[10px] text-[#fdfcfb] transition-colors hover:bg-[rgba(253,252,251,0.08)]"
+                      >
+                        <span className="font-sans text-sm font-medium leading-5">Minha conta</span>
+                        <IconMinhaConta className="h-[15px] w-[15px] shrink-0" />
+                      </Link>
+                      <Link
+                        href="/meus-pedidos"
+                        className="flex items-center justify-between gap-2 rounded-[24px] px-3 py-[10px] text-[#fdfcfb] transition-colors hover:bg-[rgba(253,252,251,0.08)]"
+                      >
+                        <span className="font-sans text-sm font-medium leading-5">Meus pedidos</span>
+                        <IconMeusPedidos className="h-[15px] w-[15px] shrink-0" />
+                      </Link>
+                      <button
+                        onClick={logout}
+                        className="flex w-full items-center justify-between gap-2 rounded-[24px] px-3 py-[10px] text-[#fdfcfb] transition-colors hover:bg-[rgba(253,252,251,0.08)]"
+                      >
+                        <span className="font-sans text-sm font-medium leading-5">Sair</span>
+                        <IconSair className="h-[15px] w-[15px] shrink-0" />
+                      </button>
+                    </div>
+                  </DropdownMenuContent>
+                </DropdownMenu>
+              ) : (
+                <Link
+                  href={`/login?redirect=${encodeURIComponent(pathname)}`}
+                  className={`inline-flex items-center gap-2 rounded-full pl-2 pr-3 py-[6px] text-sm font-medium leading-5 tracking-[-0.2px] transition-all duration-500 ${t.text} ${t.actionBg}`}
+                >
+                  <IconEntrar className="h-5 w-5 shrink-0" />
+                  <span>Entrar</span>
+                </Link>
+              )}
+            </div>
+
+            {/* Cart pill */}
+            <button
+              onClick={openCart}
+              aria-label="Abrir carrinho"
+              className={`inline-flex items-center gap-1 rounded-full px-3 py-2.5 text-sm font-medium leading-5 tracking-[-0.2px] transition-all duration-500 lg:px-2 lg:py-[6px] ${t.text} ${t.actionBg}`}
+            >
+              <IconCarrinho className="h-5 w-5 shrink-0" />
+              <span className="w-5 text-center">{itemCount}</span>
+            </button>
+
+            {/* Mobile menu toggle / close — mobile only */}
+            <button
+              onClick={overlaysOpen ? closeOverlays : openMenu}
+              aria-label={overlaysOpen ? "Fechar" : "Abrir menu"}
+              className={`inline-flex items-center justify-center rounded-full px-3 py-2.5 transition-colors lg:hidden ${t.text} ${t.actionBg}`}
+            >
+              {overlaysOpen ? <X className="h-5 w-5" /> : <Menu className="h-5 w-5" />}
+            </button>
+          </div>
+        </div>
+
+        {/* Mobile search — homepage only, fades out when the menu opens */}
+        {isHome && (
+          <div
+            className={`grid transition-[grid-template-rows,opacity] duration-[600ms] ease-out lg:hidden ${
+              menuOpen ? "pointer-events-none grid-rows-[0fr] opacity-0" : "grid-rows-[1fr] opacity-100"
+            }`}
+          >
+            <div className="overflow-hidden">
+            {/* Search input */}
+            <div className="flex w-full items-center justify-between rounded-full border border-[rgba(43,41,39,0.16)] bg-[#faf9f7] py-[7px] pl-6 pr-[7px] backdrop-blur-[10px]">
+              <input
+                ref={mobileInputRef}
+                type="text"
+                value={mobileQuery}
+                onChange={(e) => setMobileQuery(e.target.value)}
+                onFocus={openSearch}
+                onKeyDown={(e) => {
+                  if (e.key === "Enter") submitSearch();
+                }}
+                placeholder="O que você procura?"
+                aria-label="Buscar produtos"
+                autoComplete="off"
+                spellCheck={false}
+                className="min-w-0 flex-1 bg-transparent font-sans text-base leading-6 text-[#2b2927] outline-none placeholder:text-[#8f877e]"
+              />
+              <button
+                type="button"
+                onClick={submitSearch}
+                aria-label="Buscar"
+                className="flex items-center justify-center rounded-full bg-[#2b2927] p-3 transition-transform duration-200 active:scale-95"
+              >
+                <ArrowUpRight className="h-5 w-5 text-[#fdfcfb]" />
+              </button>
+            </div>
+
+            {/* Featured products — expands on tap */}
+            <div
+              className={`grid transition-[grid-template-rows,opacity] duration-[600ms] ease-out ${
+                searchOpen ? "grid-rows-[1fr] opacity-100" : "grid-rows-[0fr] opacity-0"
+              }`}
+            >
+              <div className="overflow-hidden">
+                <div className="pt-4">
+                  <div className="flex items-center justify-between pb-4 pt-2">
+                    <span className="font-sans text-sm font-medium leading-5 text-[rgba(253,252,251,0.48)]">
+                      Produtos em destaque
                     </span>
                   </div>
+                  <div className="flex max-h-[55vh] flex-col gap-2 overflow-y-auto pr-2 [mask-image:linear-gradient(to_bottom,black_calc(100%-32px),transparent)]">
+                    {mobileResults.map((product) => (
+                      <Link
+                        key={product.id}
+                        href={`/loja/${product.slug}`}
+                        onClick={closeOverlays}
+                        className="flex items-center gap-4 rounded-2xl transition-colors hover:bg-[rgba(253,252,251,0.06)]"
+                      >
+                        <div className="relative h-16 w-16 shrink-0 overflow-hidden rounded-2xl">
+                          <Image
+                            src={product.images[0]?.url ?? "/images/placeholder.svg"}
+                            alt={product.name}
+                            fill
+                            className="object-cover"
+                            sizes="64px"
+                          />
+                        </div>
+                        <span className="min-w-0 flex-1 truncate font-sans text-base font-medium leading-6 text-[#fdfcfb]">
+                          {product.name}
+                        </span>
+                        <ChevronRight className="h-5 w-5 shrink-0 text-[#fdfcfb]" />
+                      </Link>
+                    ))}
+                  </div>
                 </div>
+              </div>
+            </div>
+            </div>
+          </div>
+        )}
 
-                {/* Menu items + Logout */}
-                <div className="flex flex-col pt-2 pb-0">
-                  <Link
-                    href="/minha-conta"
-                    className="flex items-center justify-between gap-2 rounded-[24px] px-3 py-[10px] text-[#fdfcfb] transition-colors hover:bg-[rgba(253,252,251,0.08)]"
-                  >
-                    <span className="font-sans text-sm font-medium leading-5">Minha conta</span>
-                    <IconMinhaConta className="h-[15px] w-[15px] shrink-0" />
-                  </Link>
-                  <Link
-                    href="/meus-pedidos"
-                    className="flex items-center justify-between gap-2 rounded-[24px] px-3 py-[10px] text-[#fdfcfb] transition-colors hover:bg-[rgba(253,252,251,0.08)]"
-                  >
-                    <span className="font-sans text-sm font-medium leading-5">Meus pedidos</span>
-                    <IconMeusPedidos className="h-[15px] w-[15px] shrink-0" />
-                  </Link>
+        {/* Mobile nav menu — expands from the hamburger */}
+        <div
+          className={`grid transition-[grid-template-rows] duration-[600ms] ease-out lg:hidden ${
+            menuOpen ? "grid-rows-[1fr]" : "grid-rows-[0fr]"
+          }`}
+        >
+          <div className="overflow-hidden">
+            <div className="flex flex-col gap-2 px-4 pt-2">
+              {mobileMenuItems.map((item, i) => {
+                const rowClass = `flex items-center justify-between gap-4 pb-4 pt-2 text-left transition-[opacity,transform] duration-300 ease-out ${
+                  menuOpen ? "translate-y-0 opacity-100" : "-translate-y-2 opacity-0"
+                } ${
+                  i < mobileMenuItems.length - 1
+                    ? "border-b border-[rgba(253,252,251,0.08)]"
+                    : ""
+                }`;
+                const itemStyle = {
+                  transitionDelay: menuOpen ? `${600 + i * 60}ms` : "0ms",
+                };
+                const labelClass =
+                  "font-sans text-base font-medium leading-6 text-[#fdfcfb]";
+                return item.type === "menu" ? (
                   <button
-                    onClick={logout}
-                    className="flex w-full items-center justify-between gap-2 rounded-[24px] px-3 py-[10px] text-[#fdfcfb] transition-colors hover:bg-[rgba(253,252,251,0.08)]"
+                    key={item.label}
+                    onClick={() => {
+                      setMegaMenuOpen(true);
+                      closeOverlays();
+                    }}
+                    style={itemStyle}
+                    className={rowClass}
                   >
-                    <span className="font-sans text-sm font-medium leading-5">Sair</span>
-                    <IconSair className="h-[15px] w-[15px] shrink-0" />
+                    <span className={labelClass}>{item.label}</span>
+                    <ChevronRight className="h-5 w-5 shrink-0 text-[#fdfcfb]" />
                   </button>
-                </div>
-              </DropdownMenuContent>
-            </DropdownMenu>
-          ) : (
-            <Link
-              href={`/login?redirect=${encodeURIComponent(pathname)}`}
-              className={`inline-flex items-center gap-2 rounded-full pl-2 pr-3 py-[6px] text-sm font-medium leading-5 tracking-[-0.2px] transition-all duration-500 ${t.text} ${t.actionBg}`}
-            >
-              <IconEntrar className="h-5 w-5 shrink-0" />
-              <span>Entrar</span>
-            </Link>
-          )}
+                ) : (
+                  <Link
+                    key={item.label}
+                    href={item.href}
+                    onClick={closeOverlays}
+                    style={itemStyle}
+                    className={rowClass}
+                  >
+                    <span className={labelClass}>{item.label}</span>
+                    <ChevronRight className="h-5 w-5 shrink-0 text-[#fdfcfb]" />
+                  </Link>
+                );
+              })}
 
-          {/* Cart pill */}
-          <button
-            onClick={openCart}
-            aria-label="Abrir carrinho"
-            className={`inline-flex items-center gap-1 rounded-full px-2 py-[6px] text-sm font-medium leading-5 tracking-[-0.2px] transition-all duration-500 ${t.text} ${t.actionBg}`}
-          >
-            <IconCarrinho className="h-5 w-5 shrink-0" />
-            <span className="w-5 text-center">{itemCount}</span>
-          </button>
+              <Link
+                href={access.isLoggedIn ? "/minha-conta" : `/login?redirect=${encodeURIComponent(pathname)}`}
+                onClick={closeOverlays}
+                style={{
+                  transitionDelay: menuOpen
+                    ? `${600 + mobileMenuItems.length * 60}ms`
+                    : "0ms",
+                }}
+                className={`mt-2 flex items-center justify-center rounded-full border border-[#e4dfd8] px-6 py-3 font-sans text-base leading-6 tracking-[0.4px] text-[#fdfcfb] transition-[opacity,transform,background-color] duration-300 ease-out hover:bg-[rgba(253,252,251,0.06)] ${
+                  menuOpen ? "translate-y-0 opacity-100" : "-translate-y-2 opacity-0"
+                }`}
+              >
+                {access.isLoggedIn ? "Minha conta" : "Entrar com sua conta"}
+              </Link>
+            </div>
+          </div>
         </div>
       </div>
 

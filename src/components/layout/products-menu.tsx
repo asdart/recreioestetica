@@ -6,6 +6,7 @@ import Link from "next/link";
 import Image from "next/image";
 import { ArrowUpRight, X } from "lucide-react";
 import { mockCategories } from "@/mocks";
+import { WHATSAPP_NUMBER, WHATSAPP_BASE_URL } from "@/lib/constants/index";
 
 type ProductsMenuProps = {
   open: boolean;
@@ -33,10 +34,35 @@ export function ProductsMenu({ open, onClose }: ProductsMenuProps) {
   const containerRef = useRef<HTMLDivElement>(null);
   const [hoveredIndex, setHoveredIndex] = useState<number | null>(null);
   const [mounted, setMounted] = useState(false);
+  // "closed" | "opening" | "open" | "closing"
+  const [phase, setPhase] = useState<"closed" | "opening" | "open" | "closing">("closed");
 
   useEffect(() => {
     setMounted(true);
   }, []);
+
+  // Drive the animation state machine
+  useEffect(() => {
+    if (open) {
+      // First render with no class so the browser paints the initial state,
+      // then a second rAF ensures the transition fires from the initial to open state.
+      setPhase("opening");
+      const raf1 = requestAnimationFrame(() => {
+        const raf2 = requestAnimationFrame(() => {
+          setPhase("open");
+        });
+        return () => cancelAnimationFrame(raf2);
+      });
+      return () => cancelAnimationFrame(raf1);
+    } else {
+      if (phase === "closed") return;
+      // Start closing animation, then unmount after transition completes
+      setPhase("closing");
+      const t = setTimeout(() => setPhase("closed"), 700);
+      return () => clearTimeout(t);
+    }
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [open]);
 
   useEffect(() => {
     if (!open) return;
@@ -60,13 +86,19 @@ export function ProductsMenu({ open, onClose }: ProductsMenuProps) {
 
   const activeImage =
     hoveredIndex !== null ? menuItems[hoveredIndex].image : null;
+  void activeImage;
 
-  if (!mounted || !open) return null;
+  if (!mounted || phase === "closed") return null;
+
+  const stateClass =
+    phase === "open" ? "is-open" :
+    phase === "closing" ? "is-closed" :
+    ""; // "opening" — no class yet, triggers entrance animation
 
   const menu = (
     <div
       ref={containerRef}
-      className="products-menu fixed inset-0 z-[200] is-open"
+      className={`products-menu fixed inset-0 z-[200] ${stateClass}`}
     >
       {/* Backdrop */}
       <div
@@ -105,7 +137,7 @@ export function ProductsMenu({ open, onClose }: ProductsMenuProps) {
           <div className="mx-auto flex max-w-[1360px] items-start gap-24">
             {/* Left — title + links */}
             <div className="flex flex-col gap-12">
-              <h2 className="font-heading text-[64px] leading-[64px] tracking-[-0.5px] text-[#2b2927]">
+              <h2 className="products-menu__title font-heading text-[64px] leading-[64px] tracking-[-0.5px] text-[#2b2927]">
                 Produtos
               </h2>
 
@@ -124,7 +156,7 @@ export function ProductsMenu({ open, onClose }: ProductsMenuProps) {
                     }`}
                     style={{ transitionDelay: `${80 + i * 50}ms` }}
                   >
-                    <span className="font-sans text-2xl font-normal leading-8 tracking-[-0.5px] text-[#2b2927]">
+                    <span className="font-sans text-base font-normal leading-6 tracking-[-0.2px] text-[#2b2927]">
                       {item.label}
                     </span>
                     <ArrowUpRight className="h-5 w-5 shrink-0 text-[#2b2927] opacity-0 transition-opacity duration-300 ease-in-out group-hover:opacity-100" />
@@ -159,6 +191,41 @@ export function ProductsMenu({ open, onClose }: ProductsMenuProps) {
                 sizes="450px"
                 unoptimized
               />
+            </div>
+          </div>
+        </div>
+
+        {/* Footer bar */}
+        <div className="absolute bottom-0 left-0 right-0 border-t border-[#e4dfd8]">
+          <div className="mx-auto flex max-w-[1360px] items-center justify-between pl-8 pr-4 py-5">
+            {/* Left — badge + tagline */}
+            <div className="flex items-center gap-3">
+              <span className="flex h-8 w-8 items-center justify-center rounded-full bg-[#2b2927] font-heading text-sm text-[#fdfcfb]">
+                N
+              </span>
+              <span className="font-sans text-xs font-medium uppercase tracking-[0.15em] text-[#6a6662]">
+                Produtos exclusivos para profissionais
+              </span>
+            </div>
+
+            {/* Right — social links */}
+            <div className="flex items-center gap-6">
+              <a
+                href="https://instagram.com/recreioestetica"
+                target="_blank"
+                rel="noopener noreferrer"
+                className="font-sans text-sm text-[#2b2927] transition-colors hover:text-[#6a6662]"
+              >
+                Instagram
+              </a>
+              <a
+                href={`${WHATSAPP_BASE_URL}/${WHATSAPP_NUMBER}`}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="font-sans text-sm text-[#2b2927] transition-colors hover:text-[#6a6662]"
+              >
+                WhatsApp
+              </a>
             </div>
           </div>
         </div>

@@ -1,7 +1,6 @@
 "use client";
 
-import Link from "next/link";
-import { ShoppingBag, MessageCircle, LogIn, Clock } from "lucide-react";
+import { ShoppingBag, MessageCircle, Clock } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { PriceBlock } from "./price-block";
@@ -62,14 +61,12 @@ export function ProductInfo({ product }: ProductInfoProps) {
 
       {/* CTA Buttons */}
       <div className="flex flex-col gap-3 pt-2">
-        {!access.isLoggedIn ? (
-          <Button asChild size="lg" className="w-full">
-            <Link href="/login">
-              <LogIn className="mr-2 h-4 w-4" />
-              Faça login para comprar
-            </Link>
+        {access.isLoggedIn && !access.canCheckout ? (
+          <Button size="lg" className="w-full" disabled>
+            <Clock className="mr-2 h-4 w-4" />
+            Aguardando validação profissional
           </Button>
-        ) : access.canCheckout ? (
+        ) : (
           <Button
             size="lg"
             className="w-full"
@@ -78,11 +75,6 @@ export function ProductInfo({ product }: ProductInfoProps) {
           >
             <ShoppingBag className="mr-2 h-4 w-4" />
             Adicionar ao Carrinho
-          </Button>
-        ) : (
-          <Button size="lg" className="w-full" disabled>
-            <Clock className="mr-2 h-4 w-4" />
-            Aguardando validação profissional
           </Button>
         )}
 

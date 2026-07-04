@@ -18,20 +18,8 @@ export default function CheckoutPage() {
   const router = useRouter();
 
   if (!access.isLoggedIn) {
-    return (
-      <Container data-header-theme="dark" className="py-10 md:py-20">
-        <StatusState
-          type="warning"
-          title="Login Necessário"
-          description="Você precisa estar logado para acessar o checkout."
-          action={
-            <Button asChild>
-              <Link href="/login">Entrar</Link>
-            </Button>
-          }
-        />
-      </Container>
-    );
+    router.push("/login?redirect=/checkout");
+    return null;
   }
 
   if (!access.canCheckout) {

@@ -144,27 +144,19 @@ export function CartSidepanel() {
 
                 {/* CTAs */}
                 <div className="flex flex-col gap-3">
-                  {!access.isLoggedIn ? (
+                  {access.isLoggedIn && !access.canCheckout ? (
+                    <span className="flex w-full items-center justify-center rounded-full bg-[#f0ede9] py-4 font-sans text-[11px] uppercase tracking-[2px] text-[#9c9690]">
+                      Aguardando validação profissional
+                    </span>
+                  ) : (
                     <Link
-                      href="/login"
-                      onClick={closeCart}
-                      className="flex w-full items-center justify-center rounded-full bg-[#1a1917] py-4 font-sans text-[11px] uppercase tracking-[2px] text-white transition-colors hover:bg-[#3a3835]"
-                    >
-                      Entrar para finalizar
-                    </Link>
-                  ) : access.canCheckout ? (
-                    <Link
-                      href="/checkout"
+                      href={access.isLoggedIn ? "/checkout" : "/login?redirect=/checkout"}
                       onClick={closeCart}
                       className="flex w-full items-center justify-center gap-2 rounded-full bg-[#1a1917] py-4 font-sans text-[11px] uppercase tracking-[2px] text-white transition-colors hover:bg-[#3a3835]"
                     >
                       <ShoppingBag className="h-3.5 w-3.5" />
                       Finalizar Pedido
                     </Link>
-                  ) : (
-                    <span className="flex w-full items-center justify-center rounded-full bg-[#f0ede9] py-4 font-sans text-[11px] uppercase tracking-[2px] text-[#9c9690]">
-                      Aguardando validação profissional
-                    </span>
                   )}
 
                   <a

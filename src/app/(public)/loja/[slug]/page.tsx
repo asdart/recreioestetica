@@ -7,7 +7,6 @@ import { notFound } from "next/navigation";
 import {
   ShoppingBag,
   MessageCircle,
-  LogIn,
   Clock,
   Check,
   Minus,
@@ -263,30 +262,22 @@ export default function ProductDetailPage({
 
               {/* CTA buttons */}
               <div className="flex flex-col gap-4">
-                {!access.isLoggedIn ? (
-                  <Link
-                    href="/login"
-                    className="flex h-16 w-full items-center justify-center gap-3 rounded-full bg-[#2b2927] font-sans text-lg tracking-[0.4px] text-[#fdfcfb] transition-colors hover:bg-[#3a3835]"
-                  >
-                    <LogIn className="h-5 w-5" />
-                    Faça login para comprar
-                  </Link>
-                ) : access.canCheckout ? (
+                {access.isLoggedIn && !access.canCheckout ? (
+                  <span className="flex h-16 w-full items-center justify-center gap-2 rounded-full bg-[#f0ede9] font-sans text-lg text-[#9c9690]">
+                    <Clock className="h-5 w-5" />
+                    Aguardando validação
+                  </span>
+                ) : (
                   <button
                     disabled={!product.inStock}
                     onClick={() => {
-                      for (let i = 0; i < qty; i++) addItem(product);
+                      addItem(product, qty);
                     }}
                     className="flex h-16 w-full items-center justify-center gap-3 rounded-full bg-[#2b2927] font-sans text-lg tracking-[0.4px] text-[#fdfcfb] transition-colors hover:bg-[#3a3835] disabled:cursor-not-allowed disabled:opacity-50"
                   >
                     <ShoppingBag className="h-5 w-5" strokeWidth={1.5} />
                     Adicionar ao carrinho
                   </button>
-                ) : (
-                  <span className="flex h-16 w-full items-center justify-center gap-2 rounded-full bg-[#f0ede9] font-sans text-lg text-[#9c9690]">
-                    <Clock className="h-5 w-5" />
-                    Aguardando validação
-                  </span>
                 )}
 
                 {/* WhatsApp */}

@@ -41,20 +41,16 @@ export function CartSummary() {
       </div>
 
       <div className="mt-6 flex flex-col gap-3">
-        {!access.isLoggedIn ? (
-          <Button asChild size="lg" className="w-full">
-            <Link href="/login">Faça login para finalizar</Link>
+        {access.isLoggedIn && !access.canCheckout ? (
+          <Button size="lg" className="w-full" disabled>
+            Aguardando validação profissional
           </Button>
-        ) : access.canCheckout ? (
+        ) : (
           <Button asChild size="lg" className="w-full">
-            <Link href="/checkout">
+            <Link href={access.isLoggedIn ? "/checkout" : "/login?redirect=/checkout"}>
               <ShoppingBag className="mr-2 h-4 w-4" />
               Finalizar Pedido
             </Link>
-          </Button>
-        ) : (
-          <Button size="lg" className="w-full" disabled>
-            Aguardando validação profissional
           </Button>
         )}
 

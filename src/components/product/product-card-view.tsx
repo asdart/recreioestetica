@@ -24,20 +24,27 @@ export function ProductCardView({
   compareAtPrice,
   inStock,
   showPrice = true,
-  shortDescription,
   className,
 }: ProductCardViewProps) {
+  const discountPercent =
+    compareAtPrice && compareAtPrice > price
+      ? Math.round(((compareAtPrice - price) / compareAtPrice) * 100)
+      : null;
+
   return (
-    <div className={cn("group flex flex-col gap-6", className)}>
-      {/* Image */}
-      <div className="relative aspect-[4/5] w-full overflow-hidden rounded-none bg-[#eae8e3]">
-        <Image
-          src={image}
-          alt={name}
-          fill
-          className="object-cover transition-transform duration-500 group-hover:scale-[1.03]"
-          sizes="(max-width: 640px) 100vw, (max-width: 1024px) 50vw, 33vw"
-        />
+    <div className={cn("group flex flex-col gap-3 lg:gap-5", className)}>
+      {/* Image — Figma _product_list */}
+      <div className="relative flex aspect-[434/532] w-full flex-col items-center justify-center overflow-hidden rounded-[24px] bg-[#f5f4f0] p-8 lg:p-16">
+        <div className="relative min-h-0 w-full flex-1">
+          <Image
+            src={image}
+            alt={name}
+            fill
+            className="object-cover transition-transform duration-500 group-hover:scale-[1.03]"
+            sizes="(max-width: 640px) 166px, (max-width: 1024px) 280px, 434px"
+          />
+        </div>
+
         {!inStock && (
           <div className="absolute inset-0 flex items-center justify-center bg-[#faf9f7]/70">
             <span className="font-sans text-xs uppercase tracking-[1.5px] text-[#6a6662]">
@@ -45,61 +52,50 @@ export function ProductCardView({
             </span>
           </div>
         )}
-        {compareAtPrice && inStock && (
-          <div className="absolute left-4 top-4 rounded-full bg-[#2b2927] px-3 py-1">
-            <span className="font-sans text-[11px] font-medium text-[#fdfcfb]">
-              {Math.round(((compareAtPrice - price) / compareAtPrice) * 100)}% off
+
+        {discountPercent !== null && inStock && (
+          <div className="absolute left-2 top-2 rounded-full bg-[#d3cbc1] px-2.5 py-1 lg:left-4 lg:top-4">
+            <span className="font-sans text-xs font-semibold leading-5 text-black lg:text-base lg:font-medium lg:leading-6">
+              {discountPercent}% OFF
             </span>
           </div>
         )}
       </div>
 
       {/* Info */}
-      <div className="flex flex-col gap-4">
-        {/* Brand */}
+      <div className="flex flex-col gap-3 lg:gap-5">
         {brandName && (
-          <p className="font-sans text-[12px] uppercase tracking-[2px] text-[#6a6662]">
+          <p className="hidden font-sans text-xs uppercase tracking-[2px] text-[#6a6662] lg:block">
             {brandName}
           </p>
         )}
 
-        {/* Name + Price + Description */}
-        <div className="flex flex-col gap-2">
-          <h3 className="font-heading text-[24px] leading-8 tracking-[-0.6px] text-[#2b2927]">
+        <div className="flex flex-col gap-2 lg:gap-1">
+          <h3 className="truncate font-sans text-base font-medium leading-6 text-[#6a6662] lg:overflow-visible lg:whitespace-normal lg:font-heading lg:text-2xl lg:font-normal lg:leading-8 lg:tracking-[-0.2px] lg:text-[#2b2927]">
             {name}
           </h3>
 
           {showPrice ? (
-            <div className="flex items-center gap-2">
-              <span className="font-sans text-[14px] leading-[21px] text-[#2b2927]">
-                {formatCurrency(price)}
-              </span>
-              {compareAtPrice && (
-                <span className="font-sans text-xs text-[#bab1a8] line-through">
+            <div className="flex flex-col">
+              {compareAtPrice && compareAtPrice > price && (
+                <span className="font-sans text-sm leading-5 text-[#6a6662] line-through lg:hidden">
                   {formatCurrency(compareAtPrice)}
                 </span>
               )}
+              <span className="font-sans text-base font-semibold leading-6 text-[#2b2927]">
+                {formatCurrency(price)}
+              </span>
             </div>
           ) : (
-            <p className="font-sans text-xs text-[#bab1a8]">
-              Login p/ ver
-            </p>
+            <p className="font-sans text-xs text-[#bab1a8]">Login p/ ver</p>
           )}
-
         </div>
 
-        {/* CTA */}
-        <div className="group/btn flex items-center gap-2">
-          <span className="relative flex overflow-hidden pb-1">
-            <span className="font-sans text-[12px] uppercase tracking-[1.65px] text-[#2b2927] transition-transform duration-300 group-hover/btn:-translate-y-full">
-              Adicionar ao Carrinho
-            </span>
-            <span className="absolute left-0 top-0 translate-y-full font-sans text-[12px] uppercase tracking-[1.65px] text-[#2b2927] transition-transform duration-300 group-hover/btn:translate-y-0">
-              Adicionar ao Carrinho
-            </span>
-            <div className="absolute bottom-0 left-0 h-[1px] w-full bg-[#2b2927]/20 transition-colors duration-300 group-hover/btn:bg-[#2b2927]" />
+        <div className="flex items-center gap-1.5 text-[#8f5f54]">
+          <ShoppingBag className="h-5 w-5 shrink-0" strokeWidth={1.5} />
+          <span className="font-sans text-base font-medium leading-6">
+            Add ao Carrinho
           </span>
-          <ShoppingBag className="h-[14px] w-[14px] text-[#2b2927]" />
         </div>
       </div>
     </div>

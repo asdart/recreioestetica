@@ -2,24 +2,15 @@ import { Skeleton } from "@/components/ui/skeleton";
 
 export function ProductCardSkeleton() {
   return (
-    <div className="flex flex-col gap-6">
-      {/* Image */}
-      <Skeleton className="aspect-[4/5] w-full rounded-none" />
-      {/* Info */}
-      <div className="flex flex-col gap-4">
-        {/* Brand */}
-        <Skeleton className="h-3 w-16" />
-        {/* Name */}
-        <div className="flex flex-col gap-2">
-          <Skeleton className="h-7 w-3/4" />
-          {/* Price */}
-          <Skeleton className="h-4 w-24" />
-          {/* Description */}
-          <Skeleton className="h-4 w-full" />
-          <Skeleton className="h-4 w-2/3" />
+    <div className="flex flex-col gap-3 lg:gap-5">
+      <Skeleton className="aspect-[434/532] w-full rounded-[24px]" />
+      <div className="flex flex-col gap-3 lg:gap-5">
+        <Skeleton className="hidden h-3 w-16 lg:block" />
+        <div className="flex flex-col gap-2 lg:gap-1">
+          <Skeleton className="h-6 w-3/4 lg:h-8" />
+          <Skeleton className="h-6 w-24" />
         </div>
-        {/* CTA */}
-        <Skeleton className="h-4 w-40" />
+        <Skeleton className="h-6 w-36" />
       </div>
     </div>
   );

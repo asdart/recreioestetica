@@ -25,35 +25,76 @@ export function ProductShowcase({
     currency: "BRL",
   });
 
+  const productImage = product.images[0]?.url ?? "/images/placeholder.svg";
+  const productImageAlt = product.images[0]?.alt ?? product.name;
+
   return (
-    <section
-      data-header-theme="dark"
-      className="relative h-screen bg-[#faf9f7] overflow-x-clip"
-    >
+    <section data-header-theme="dark" className="bg-[#faf9f7] p-5 lg:relative lg:h-screen lg:overflow-x-clip lg:p-0">
+      {/* Mobile — Figma 358:4520 */}
+      <div className="overflow-hidden rounded-[24px] lg:hidden">
+        <Link
+          href={`/loja/${product.slug}`}
+          className="group flex flex-col items-center px-6 py-8"
+          style={{ backgroundColor: accentColor }}
+        >
+          <div className="flex w-full max-w-[280px] flex-col items-center gap-4">
+            <div className="relative h-[234px] w-[176px] overflow-hidden rounded-[16px]">
+              <Image
+                src={productImage}
+                alt={productImageAlt}
+                fill
+                className="object-cover transition-transform duration-500 ease-out group-hover:scale-[1.03]"
+                sizes="176px"
+                priority
+              />
+            </div>
+
+            <div className="flex w-full flex-col items-center gap-4">
+              <div className="flex flex-col items-center gap-2 text-center text-[#2b2927]">
+                <p className="font-sans text-[20px] font-normal leading-8 tracking-[-0.6px]">
+                  {product.name}
+                </p>
+                <p className="font-sans text-base font-semibold leading-6">
+                  {price}
+                </p>
+              </div>
+
+              <div className="flex items-center justify-center gap-1.5 text-[#8f5f54]">
+                <ShoppingBag className="h-5 w-5 shrink-0" strokeWidth={1.5} />
+                <span className="font-sans text-base font-medium leading-6">
+                  Add ao Carrinho
+                </span>
+              </div>
+            </div>
+          </div>
+        </Link>
+      </div>
+
+      {/* Desktop */}
       <div
-        className={`flex flex-col lg:min-h-[920px] ${
+        className={`hidden lg:flex lg:min-h-[920px] ${
           imagePosition === "right" ? "lg:flex-row-reverse" : "lg:flex-row"
         }`}
       >
         {/* Editorial image */}
-        <div className="relative aspect-[3/4] w-full lg:aspect-auto lg:w-1/2">
+        <div className="relative aspect-auto w-1/2 min-h-[920px]">
           <Image
             src={image}
             alt={imageAlt}
             fill
             className="object-cover object-right"
-            sizes="(min-width: 1024px) 50vw, 100vw"
+            sizes="50vw"
             priority
           />
         </div>
 
         {/* Accent panel with featured product */}
         <div
-          className="relative flex w-full items-center justify-center px-6 py-16 lg:w-1/2 lg:px-[135px] lg:py-[85px]"
+          className="relative flex w-1/2 items-center justify-center px-[135px] py-[85px]"
           style={{ backgroundColor: accentColor }}
         >
           {/* Decorative arc */}
-          <div className="pointer-events-none absolute left-[60%] top-[25%] hidden h-[128px] w-[128px] lg:block">
+          <div className="pointer-events-none absolute left-[60%] top-[25%] h-[128px] w-[128px]">
             <svg
               preserveAspectRatio="none"
               width="100%"
@@ -73,23 +114,20 @@ export function ProductShowcase({
             </svg>
           </div>
 
-          {/* Product card */}
           <Link
             href={`/loja/${product.slug}`}
             className="group flex w-full max-w-[384px] flex-col items-center gap-5"
           >
-            {/* Product image */}
-            <div className="relative h-[400px] w-full overflow-hidden rounded-none sm:h-[512px]">
+            <div className="relative h-[512px] w-full overflow-hidden">
               <Image
-                src={product.images[0]?.url ?? "/images/placeholder.svg"}
-                alt={product.images[0]?.alt ?? product.name}
+                src={productImage}
+                alt={productImageAlt}
                 fill
                 className="object-cover transition-transform duration-500 ease-out group-hover:scale-[1.03]"
                 sizes="384px"
               />
             </div>
 
-            {/* Product info */}
             <div className="flex w-[280px] flex-col items-center gap-4">
               <div className="flex flex-col items-center gap-2 text-[#2b2927]">
                 <p className="font-sans text-[20px] font-normal leading-[32px] tracking-[-0.6px]">

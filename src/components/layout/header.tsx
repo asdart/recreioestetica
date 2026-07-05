@@ -68,9 +68,8 @@ import { Badge } from "@/components/ui/badge";
 import { useAuth } from "@/features/auth/use-auth";
 import { useCartStore } from "@/features/cart/cart-store";
 import { CartSidepanel } from "@/components/cart/cart-sidepanel";
-import { ProductsMenu } from "./products-menu";
 import { useHeaderTheme } from "@/hooks/use-header-theme";
-import { mockProducts } from "@/mocks";
+import { mockProducts, mockCategories } from "@/mocks";
 
 const staticNavItems = [
   { label: "Eventos", href: "/eventos" },
@@ -105,7 +104,6 @@ export function Header() {
   const { customer, access, logout } = useAuth();
   const itemCount = useCartStore((s) => s.itemCount());
   const openCart = useCartStore((s) => s.openCart);
-  const [megaMenuOpen, setMegaMenuOpen] = useState(false);
   const pathname = usePathname();
   const router = useRouter();
   const isHome = pathname === "/";
@@ -113,6 +111,12 @@ export function Header() {
   const headerTheme = useHeaderTheme(initialHeaderTheme);
 
   const t = themeStyles[headerTheme];
+
+  const isDarkHeader = headerTheme === "light";
+  const dropdownBg = isDarkHeader ? "bg-[rgba(253,252,251,0.08)]" : "bg-[rgba(43,41,39,0.08)]";
+  const dropdownBorder = isDarkHeader ? "border-[rgba(253,252,251,0.16)]" : "border-[rgba(43,41,39,0.16)]";
+  const dropdownText = isDarkHeader ? "text-[#fdfcfb]" : "text-[#2b2927]";
+  const dropdownHoverBg = isDarkHeader ? "hover:bg-[rgba(253,252,251,0.08)]" : "hover:bg-[rgba(43,41,39,0.08)]";
 
   // Mobile expandable overlays (search + nav menu)
   const [searchOpen, setSearchOpen] = useState(false);
@@ -207,31 +211,71 @@ export function Header() {
 
           {/* Desktop Navigation */}
           <nav className="hidden lg:flex lg:items-center lg:justify-center lg:gap-6 flex-1">
-            {/* Produtos — opens fullscreen menu */}
-            <button
-              onClick={() => setMegaMenuOpen(true)}
-              className={`flex items-center gap-1.5 rounded-full px-3 py-2 text-sm font-medium leading-5 tracking-[-0.2px] transition-colors duration-300 ${t.navText} ${t.navHover}`}
-            >
-              Produtos
-              <span
-                className={`flex items-center rounded-full p-[2px] transition-colors duration-500 ${t.chevronBg}`}
+            {/* Produtos Dropdown */}
+            <DropdownMenu>
+              <DropdownMenuTrigger
+                className={`group flex items-center gap-1.5 rounded-full px-3 py-2 text-sm font-medium leading-5 tracking-[-0.2px] transition-colors duration-300 outline-none ${t.navText} ${t.navHover}`}
               >
-                <ChevronDown className="h-3 w-3" />
-              </span>
-            </button>
+                Produtos
+                <span
+                  className={`flex items-center rounded-full p-[2px] transition-colors duration-500 ${t.chevronBg}`}
+                >
+                  <ChevronDown className="h-3 w-3 transition-transform duration-300 group-data-[popup-open]:rotate-180 group-data-[open]:rotate-180" />
+                </span>
+              </DropdownMenuTrigger>
+              <DropdownMenuContent
+                align="center"
+                sideOffset={8}
+                className={`w-[272px] rounded-[32px] border ${dropdownBorder} ${dropdownBg} p-3 backdrop-blur-[30px] shadow-none flex flex-col gap-0`}
+              >
+                <Link href="/loja" onClick={closeOverlays} className={`group flex items-center justify-between rounded-[999px] px-4 py-3 transition-colors ${dropdownHoverBg}`}>
+                  <span className={`font-sans text-sm font-medium ${dropdownText}`}>Todos os produtos</span>
+                  <ChevronRight className={`h-5 w-5 shrink-0 opacity-0 transition-opacity group-hover:opacity-100 ${dropdownText}`} />
+                </Link>
+                {mockCategories.map((c) => (
+                  <Link
+                    key={c.slug}
+                    href={`/loja?category=${c.slug}`}
+                    onClick={closeOverlays}
+                    className={`group flex items-center justify-between rounded-[999px] px-4 py-3 transition-colors ${dropdownHoverBg}`}
+                  >
+                    <span className={`font-sans text-sm font-medium ${dropdownText}`}>{c.name}</span>
+                    <ChevronRight className={`h-5 w-5 shrink-0 opacity-0 transition-opacity group-hover:opacity-100 ${dropdownText}`} />
+                  </Link>
+                ))}
+              </DropdownMenuContent>
+            </DropdownMenu>
 
-            {/* Categorias — opens fullscreen menu */}
-            <button
-              onClick={() => setMegaMenuOpen(true)}
-              className={`flex items-center gap-1.5 rounded-full px-3 py-2 text-sm font-medium leading-5 tracking-[-0.2px] transition-colors duration-300 ${t.navText} ${t.navHover}`}
-            >
-              Categorias
-              <span
-                className={`flex items-center rounded-full p-[2px] transition-colors duration-500 ${t.chevronBg}`}
+            {/* Categorias — opens dropdown */}
+            <DropdownMenu>
+              <DropdownMenuTrigger
+                className={`group flex items-center gap-1.5 rounded-full px-3 py-2 text-sm font-medium leading-5 tracking-[-0.2px] transition-colors duration-300 outline-none ${t.navText} ${t.navHover}`}
               >
-                <ChevronDown className="h-3 w-3" />
-              </span>
-            </button>
+                Categorias
+                <span
+                  className={`flex items-center rounded-full p-[2px] transition-colors duration-500 ${t.chevronBg}`}
+                >
+                  <ChevronDown className="h-3 w-3 transition-transform duration-300 group-data-[popup-open]:rotate-180 group-data-[open]:rotate-180" />
+                </span>
+              </DropdownMenuTrigger>
+              <DropdownMenuContent
+                align="center"
+                sideOffset={8}
+                className={`w-[272px] rounded-[32px] border ${dropdownBorder} ${dropdownBg} p-3 backdrop-blur-[30px] shadow-none flex flex-col gap-0`}
+              >
+                {mockCategories.map((c) => (
+                  <Link
+                    key={c.slug}
+                    href={`/loja?category=${c.slug}`}
+                    onClick={closeOverlays}
+                    className={`group flex items-center justify-between rounded-[999px] px-4 py-3 transition-colors ${dropdownHoverBg}`}
+                  >
+                    <span className={`font-sans text-sm font-medium ${dropdownText}`}>{c.name}</span>
+                    <ChevronRight className={`h-5 w-5 shrink-0 opacity-0 transition-opacity group-hover:opacity-100 ${dropdownText}`} />
+                  </Link>
+                ))}
+              </DropdownMenuContent>
+            </DropdownMenu>
 
             {/* Static links */}
             {staticNavItems.map((item) => (
@@ -433,18 +477,36 @@ export function Header() {
                 const labelClass =
                   "font-sans text-base font-medium leading-6 text-[#fdfcfb]";
                 return item.type === "menu" ? (
-                  <button
-                    key={item.label}
-                    onClick={() => {
-                      setMegaMenuOpen(true);
-                      closeOverlays();
-                    }}
-                    style={itemStyle}
-                    className={rowClass}
-                  >
-                    <span className={labelClass}>{item.label}</span>
-                    <ChevronRight className="h-5 w-5 shrink-0 text-[#fdfcfb]" />
-                  </button>
+                  <DropdownMenu key={item.label}>
+                    <DropdownMenuTrigger
+                      style={itemStyle}
+                      className={`${rowClass} w-full outline-none`}
+                    >
+                      <span className={labelClass}>{item.label}</span>
+                      <ChevronRight className="h-5 w-5 shrink-0 text-[#fdfcfb]" />
+                    </DropdownMenuTrigger>
+                    <DropdownMenuContent
+                      align="start"
+                      sideOffset={8}
+                      className="w-[272px] rounded-[32px] border border-[rgba(253,252,251,0.16)] bg-[rgba(253,252,251,0.08)] p-3 backdrop-blur-[30px] shadow-none flex flex-col gap-0 z-[200]"
+                    >
+                      <Link href="/loja" onClick={closeOverlays} className="group flex items-center justify-between rounded-[999px] px-4 py-3 transition-colors hover:bg-[rgba(253,252,251,0.08)]">
+                        <span className="font-sans text-sm font-medium text-[#fdfcfb]">Todos os produtos</span>
+                        <ChevronRight className="h-5 w-5 shrink-0 text-[#fdfcfb] opacity-0 transition-opacity group-hover:opacity-100" />
+                      </Link>
+                      {mockCategories.map((c) => (
+                        <Link
+                          key={c.slug}
+                          href={`/loja?category=${c.slug}`}
+                          onClick={closeOverlays}
+                          className="group flex items-center justify-between rounded-[999px] px-4 py-3 transition-colors hover:bg-[rgba(253,252,251,0.08)]"
+                        >
+                          <span className="font-sans text-sm font-medium text-[#fdfcfb]">{c.name}</span>
+                          <ChevronRight className="h-5 w-5 shrink-0 text-[#fdfcfb] opacity-0 transition-opacity group-hover:opacity-100" />
+                        </Link>
+                      ))}
+                    </DropdownMenuContent>
+                  </DropdownMenu>
                 ) : (
                   <Link
                     key={item.label}
@@ -479,7 +541,6 @@ export function Header() {
       </div>
 
       <CartSidepanel />
-      <ProductsMenu open={megaMenuOpen} onClose={() => setMegaMenuOpen(false)} />
     </header>
   );
 }

@@ -1,6 +1,6 @@
 "use client";
 
-import { useRef, useCallback } from "react";
+import { useRef, useCallback, useState } from "react";
 import Link from "next/link";
 import { ArrowLeft, ArrowRight, ArrowUpRight } from "lucide-react";
 import { FeaturedProductCard } from "./featured-product-card";
@@ -14,15 +14,19 @@ type FeaturedProductsProps = {
 };
 
 export function FeaturedProducts({ products, title, subtitle, categorySlug }: FeaturedProductsProps) {
-  const scrollRef = useRef<HTMLDivElement>(null);
+  const viewportRef = useRef<HTMLDivElement>(null);
+  const trackRef = useRef<HTMLDivElement>(null);
+  const [offset, setOffset] = useState(0);
 
   const scroll = useCallback((direction: "left" | "right") => {
-    const el = scrollRef.current;
-    if (!el) return;
+    const viewport = viewportRef.current;
+    const track = trackRef.current;
+    if (!viewport || !track) return;
     const cardWidth = 280 + 16;
-    el.scrollBy({
-      left: direction === "left" ? -cardWidth : cardWidth,
-      behavior: "smooth",
+    const maxOffset = Math.max(0, track.scrollWidth - viewport.clientWidth);
+    setOffset((prev) => {
+      const next = direction === "left" ? prev - cardWidth : prev + cardWidth;
+      return Math.min(Math.max(next, 0), maxOffset);
     });
   }, []);
 
@@ -91,14 +95,14 @@ export function FeaturedProducts({ products, title, subtitle, categorySlug }: Fe
       </div>
 
       {/* Carousel — breaks out of max-width container */}
-      <div className="mx-auto max-w-[1360px] mt-[72px] pl-6">
+      <div ref={viewportRef} className="mx-auto max-w-[1360px] mt-[72px] overflow-visible pl-6">
         <div
-          ref={scrollRef}
-          className="flex gap-4 overflow-x-auto scrollbar-none px-6 pb-4 -mb-4"
-          style={{ scrollSnapType: "x mandatory" }}
+          ref={trackRef}
+          className="flex gap-4 overflow-visible px-6 pb-4 -mb-4"
+          style={{ transform: `translateX(-${offset}px)`, transition: "transform 0.5s ease" }}
         >
           {products.map((product) => (
-            <div key={product.id} className="shrink-0" style={{ scrollSnapAlign: "start" }}>
+            <div key={product.id} className="shrink-0">
               <FeaturedProductCard
                 product={product}
               />

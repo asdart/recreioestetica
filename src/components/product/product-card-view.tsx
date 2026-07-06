@@ -34,16 +34,14 @@ export function ProductCardView({
   return (
     <div className={cn("group flex flex-col gap-3 lg:gap-5", className)}>
       {/* Image — Figma _product_list */}
-      <div className="relative flex aspect-[434/532] w-full flex-col items-center justify-center overflow-hidden rounded-[24px] bg-[#f5f4f0] p-8 lg:p-16">
-        <div className="relative min-h-0 w-full flex-1">
-          <Image
-            src={image}
-            alt={name}
-            fill
-            className="object-cover transition-transform duration-500 group-hover:scale-[1.03]"
-            sizes="(max-width: 640px) 166px, (max-width: 1024px) 280px, 434px"
-          />
-        </div>
+      <div className="relative flex aspect-[434/532] w-full flex-col items-center justify-center overflow-hidden rounded-[24px] bg-[#f5f4f0]">
+        <Image
+          src={image}
+          alt={name}
+          fill
+          className="object-cover transition-transform duration-500 group-hover:scale-[1.03]"
+          sizes="(max-width: 640px) 166px, (max-width: 1024px) 280px, 434px"
+        />
 
         {!inStock && (
           <div className="absolute inset-0 flex items-center justify-center bg-[#faf9f7]/70">

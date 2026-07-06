@@ -29,7 +29,7 @@ export function ProductShowcase({
   const productImageAlt = product.images[0]?.alt ?? product.name;
 
   return (
-    <section data-header-theme="dark" className="bg-[#faf9f7] p-5 lg:relative lg:h-screen lg:overflow-x-clip lg:p-0">
+    <section data-header-theme="dark" className="bg-[#faf9f7] p-5 lg:relative lg:h-fit lg:overflow-x-clip lg:p-0">
       {/* Mobile — Figma 358:4520 */}
       <div className="overflow-hidden rounded-[24px] lg:hidden">
         <Link

@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import Image from "next/image";
-import { useRef, useCallback } from "react";
+import { useRef, useCallback, useState } from "react";
 import { ArrowLeft, ArrowRight } from "lucide-react";
 
 const categories = [
@@ -57,19 +57,27 @@ const categories = [
 ];
 
 export function BrowseCategories() {
-  const scrollRef = useRef<HTMLDivElement>(null);
+  const viewportRef = useRef<HTMLDivElement>(null);
+  const trackRef = useRef<HTMLDivElement>(null);
+  const [offset, setOffset] = useState(0);
 
   const scroll = useCallback((direction: "left" | "right") => {
-    const el = scrollRef.current;
-    if (!el) return;
-    const card = el.querySelector<HTMLElement>("[data-category-card]");
+    const viewport = viewportRef.current;
+    const track = trackRef.current;
+    if (!viewport || !track) return;
+    const card = track.querySelector<HTMLElement>("[data-category-card]");
     const cardWidth = card?.offsetWidth ?? 577;
-    const gap = parseInt(getComputedStyle(el).columnGap || getComputedStyle(el).gap || "24", 10);
-    el.scrollBy({ left: direction === "left" ? -(cardWidth + gap) : cardWidth + gap, behavior: "smooth" });
+    const gap = parseInt(getComputedStyle(track).columnGap || getComputedStyle(track).gap || "24", 10);
+    const step = cardWidth + gap;
+    const maxOffset = Math.max(0, track.scrollWidth - viewport.clientWidth);
+    setOffset((prev) => {
+      const next = direction === "left" ? prev - step : prev + step;
+      return Math.min(Math.max(next, 0), maxOffset);
+    });
   }, []);
 
   return (
-    <section data-header-theme="dark" className="overflow-visible bg-[#faf9f7] pb-32 pt-16 lg:pt-0 lg:pb-32">
+    <section data-header-theme="dark" className="overflow-visible bg-[#faf9f7] pb-32 pt-16 lg:pt-24 lg:pb-32">
       <div className="mx-auto flex max-w-[1360px] flex-col gap-8 px-5 lg:gap-[72px] lg:px-6">
         {/* Header */}
         <div className="flex flex-col gap-8">
@@ -99,11 +107,11 @@ export function BrowseCategories() {
         </div>
 
         {/* Carousel */}
-        <div className="-mx-5 lg:mx-0">
+        <div ref={viewportRef} className="-mx-5 overflow-visible lg:mx-0">
           <div
-            ref={scrollRef}
-            className="flex gap-4 overflow-x-auto scroll-pl-5 pl-5 pr-5 scrollbar-none lg:gap-6 lg:scroll-pl-0 lg:pl-0 lg:pr-0"
-            style={{ scrollSnapType: "x mandatory" }}
+            ref={trackRef}
+            className="flex gap-4 overflow-visible pl-5 pr-5 lg:gap-6 lg:pl-0 lg:pr-0"
+            style={{ transform: `translateX(-${offset}px)`, transition: "transform 0.5s ease" }}
           >
             {categories.map((cat, i) => (
               <Link
@@ -111,7 +119,6 @@ export function BrowseCategories() {
                 href={`/loja?category=${cat.slug}`}
                 data-category-card
                 className="group flex w-[260px] shrink-0 flex-col gap-2 lg:w-[577px]"
-                style={{ scrollSnapAlign: "start" }}
               >
                 <div className="relative aspect-[252/189] w-full overflow-hidden rounded-[24px] bg-[#e8e6e1]">
                   <Image
